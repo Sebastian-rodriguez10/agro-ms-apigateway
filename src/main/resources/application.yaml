@@ -1,0 +1,165 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agro-ms-api-gateway
+
+  cloud:
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        enabled: true
+        register: true
+        prefer-ip-address: true
+        service-name: ${spring.application.name}
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+        instance-id: ${spring.application.name}:${server.port}
+
+    gateway:
+      server:
+        webmvc:
+          # CORS básico para frontend Angular (ajusta origins según tu entorno)
+          global-cors:
+            cors-configurations:
+              "[/**]":
+                allowed-origins:
+                  - "http://localhost:4200"
+                allowed-methods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowed-headers:
+                  - "*"
+                allow-credentials: true
+                max-age: 3600
+
+          routes:
+            # 1. Autenticación y seguridad (JWT, BCrypt, roles)
+            - id: auth-service
+              uri: lb://auth-service
+              # uri: http://localhost:8081  # Alternativa directa sin service discovery
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - StripPrefix=2
+
+            # 2. Usuarios y datos de fincas
+            - id: users-service
+              uri: lb://users-service
+              # uri: http://localhost:8082
+              predicates:
+                - Path=/api/users/**
+              filters:
+                - StripPrefix=2
+
+            # 3. Catálogo de productos agrícolas, precios, disponibilidad (MongoDB/MySQL)
+            - id: products-service
+              uri: lb://products-service
+              # uri: http://localhost:8083
+              predicates:
+                - Path=/api/products/**
+              filters:
+                - StripPrefix=2
+
+            # 4. Publicaciones, ofertas e imágenes con Cloudinary
+            - id: publications-service
+              uri: lb://publications-service
+              # uri: http://localhost:8084
+              predicates:
+                - Path=/api/publications/**
+              filters:
+                - StripPrefix=2
+
+            # 5. Pedidos, compras, estados y pagos
+            - id: orders-service
+              uri: lb://orders-service
+              # uri: http://localhost:8085
+              predicates:
+                - Path=/api/orders/**
+              filters:
+                - StripPrefix=2
+
+            # 6. Transporte, solicitudes de entrega y envíos
+            - id: transport-service
+              uri: lb://transport-service
+              # uri: http://localhost:8086
+              predicates:
+                - Path=/api/transport/**
+              filters:
+                - StripPrefix=2
+
+            # 7. Pagos con pasarela externa tipo Mercado Pago
+            - id: payments-service
+              uri: lb://payments-service
+              # uri: http://localhost:8087
+              predicates:
+                - Path=/api/payments/**
+              filters:
+                - StripPrefix=2
+
+            # 8. Mensajería en tiempo real (WebSocket) y notificaciones
+            - id: communications-service
+              uri: lb://communications-service
+              # uri: http://localhost:8088
+              predicates:
+                - Path=/api/communications/**
+              filters:
+                - StripPrefix=2
+
+            - id: notifications-service
+              uri: lb://communications-service
+              # uri: http://localhost:8088
+              predicates:
+                - Path=/api/notifications/**
+              filters:
+                - StripPrefix=2
+
+            # 9. IA en Python/FastAPI: recomendaciones, predicción, anomalías/fraudes, chatbot
+            - id: ai-service
+              uri: lb://ai-service
+              # uri: http://localhost:8090
+              predicates:
+                - Path=/api/ai/**
+              filters:
+                - StripPrefix=2
+
+            # 10. Reportes y estadísticas de ventas/mercado
+            - id: reports-service
+              uri: lb://reports-service
+              # uri: http://localhost:8091
+              predicates:
+                - Path=/api/reports/**
+              filters:
+                - StripPrefix=2
+
+            # 11. Administración del sistema, moderación, políticas y supervisión
+            - id: admin-service
+              uri: lb://admin-service
+              # uri: http://localhost:8092
+              predicates:
+                - Path=/api/admin/**
+              filters:
+                - StripPrefix=2
+
+# Rutas públicas (sin JWT) para el filtro de autenticación del gateway
+gateway:
+  auth:
+    public-paths:
+      - /api/auth/**
+      - /actuator/**
+      - /error
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

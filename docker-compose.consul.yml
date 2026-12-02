@@ -1,0 +1,13 @@
+services:
+  consul:
+    image: hashicorp/consul:1.20
+    container_name: agronet-consul
+    ports:
+      - "8500:8500"   # UI y API HTTP
+      - "8600:8600/udp" # DNS (opcional)
+    command: agent -server -ui -node=agronet-consul -bootstrap-expect=1 -client=0.0.0.0
+    volumes:
+      - consul-data:/consul/data
+
+volumes:
+  consul-data:
